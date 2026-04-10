@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌸 melodify</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #fdf6ff;
+            --pink: #ffb7c5;
+            --mint: #b2e2f2;
+            --lavender: #d1d1f7;
+            --text: #5d576b;
+            --glass: rgba(255, 255, 255, 0.98);
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- LIBRARY VIEW --- */
+        .library-view {
+            flex: 1;
+            padding: 40px 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .app-logo { font-size: 2.2rem; font-weight: 600; color: var(--pink); letter-spacing: -1px; }
+
+        .upload-btn {
+            background: white;
+            border: 2px solid var(--pink);
+            color: var(--pink);
+            padding: 12px 25px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+            box-shadow: 0 4px 10px rgba(255, 183, 197, 0.2);
+        }
+        .upload-btn:hover { background: var(--pink); color: white; transform: scale(1.05); }
+
+        .history-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 40px;
+            width: 100%;
+            max-width: 1000px;
+            padding-bottom: 120px;
+        }
+
+        .sleeve-container {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .sleeve-container:hover { transform: translateY(-10px); }
+
+        .record-sleeve {
+            width: 100%;
+            aspect-ratio: 1;
+            background: var(--lavender);
+            border-radius: 4px;
+            box-shadow: 10px 15px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+            position: relative;
+            z-index: 2;
+            border-left: 5px solid rgba(0,0,0,0.1);
+        }
+
+        .sleeve-thumbnail {
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .sleeve-title {
+            margin-top: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* --- PLAYER OVERLAY --- */
+        .player-overlay {
+            position: fixed;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--glass);
+            backdrop-filter: blur(25px);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: top 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        .player-overlay.active { top: 0; }
+
+        .close-player-top {
+            position: absolute;
+            top: 30px;
+            cursor: pointer;
+            background: rgba(0,0,0,0.05);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        .close-player-top:hover { background: rgba(0,0,0,0.1); }
+
+        .vinyl-area { position: relative; width: 240px; height: 240px; margin: 0 auto 40px; }
+        .vinyl {
+            width: 100%; height: 100%; border-radius: 50%;
+            background: repeating-radial-gradient(#111, #111 2px, #222 4px);
+            display: flex; justify-content: center; align-items: center;
+            animation: spin 8s linear infinite paused;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+        }
+        .vinyl-center { 
+            width: 90px; height: 90px; border-radius: 50%; 
+            background-size: cover; background-position: center;
+            border: 3px solid #333;
+        }
+
+        .tonearm {
+            position: absolute; top: 0; right: -25px; width: 120px; height: 12px;
+            background: #d1d1d1; border-radius: 6px; transform-origin: 10% 50%;
+            transform: rotate(-40deg); transition: 0.8s; z-index: 10;
+        }
+        .tonearm.active { transform: rotate(18deg); }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .controls { display: flex; justify-content: center; align-items: center; gap: 30px; margin-top: 30px; }
+        .play-btn { width: 70px; height: 70px; background: var(--pink); border: none; border-radius: 50%; color: white; font-size: 1.8rem; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 15px rgba(255, 183, 197, 0.4); }
+        
+        /* Library Return Button Styling */
+        .library-btn {
+            background: white;
+            border: 2px solid var(--mint);
+            color: var(--text);
+            padding: 10px 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            margin-top: 25px;
+            transition: 0.2s;
+        }
+        .library-btn:hover { background: var(--mint); transform: scale(1.05); }
+
+        .delete-btn {
+            position: absolute; top: -5px; right: -5px; background: #ff6b6b; color: white;
+            border: none; border-radius: 50%; width: 25px; height: 25px; cursor: pointer; z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+<div class="library-view">
+    <div class="header">
+        <div class="app-logo">🌸 melodify</div>
+        <label class="upload-btn">
+            ＋ Upload Track
+            <input type="file" id="files" accept="audio/*" style="display:none">
+        </label>
+    </div>
+    <div class="history-list" id="historyList"></div>
+</div>
+
+<div class="player-overlay" id="playerOverlay">
+    <div class="close-player-top" onclick="closePlayer()">BACK TO SHELF</div>
+    
+    <div class="player-card" style="text-align: center; width: 340px;">
+        <div class="vinyl-area">
+            <div class="tonearm" id="arm"></div>
+            <div class="vinyl" id="record"><div class="vinyl-center" id="vinylThumbnail"></div></div>
+        </div>
+        
+        <h1 id="songTitle" style="margin: 0;">Song Title</h1>
+        
+        <input type="range" id="progressBar" value="0" min="0" step="1" style="width: 100%; margin-top: 20px;">
+        
+        <div class="controls">
+            <button style="background:none; border:none; font-size: 2rem; cursor:pointer;" onclick="skip(-10)">⏪</button>
+            <button class="play-btn" id="masterPlayBtn" onclick="togglePlay()">▶</button>
+            <button style="background:none; border:none; font-size: 2rem; cursor:pointer;" onclick="skip(10)">⏩</button>
+        </div>
+
+        <button class="library-btn" onclick="closePlayer()">
+            <span>💿</span> Change Song
+        </button>
+    </div>
+</div>
+
+<audio id="player"></audio>
+
+<script>
+    const dbName = "VinylLibrary_v2";
+    let db;
+    const player = document.getElementById('player');
+    const overlay = document.getElementById('playerOverlay');
+    const record = document.getElementById('record');
+    const arm = document.getElementById('arm');
+    const historyList = document.getElementById('historyList');
+    const masterPlayBtn = document.getElementById('masterPlayBtn');
+    const progressBar = document.getElementById('progressBar');
+    const vinylThumbnail = document.getElementById('vinylThumbnail');
+
+    const request = indexedDB.open(dbName, 1);
+    request.onupgradeneeded = e => {
+        db = e.target.result;
+        db.createObjectStore("songs", { keyPath: "name" });
+    };
+    request.onsuccess = e => { db = e.target.result; loadLibrary(); };
+
+    document.getElementById('files').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const transaction = db.transaction("songs", "readwrite");
+        const randomID = Math.floor(Math.random() * 1000);
+        transaction.objectStore("songs").put({ 
+            name: file.name, 
+            data: file, 
+            date: new Date().getTime(),
+            image: `https://picsum.photos/seed/${randomID}/600`
+        });
+        transaction.oncomplete = () => loadLibrary();
+    });
+
+    function loadLibrary() {
+        historyList.innerHTML = "";
+        const transaction = db.transaction("songs", "readonly");
+        const store = transaction.objectStore("songs");
+        const req = store.getAll();
+        req.onsuccess = () => {
+            req.result.sort((a,b) => b.date - a.date).forEach(song => {
+                const container = document.createElement('div');
+                container.className = 'sleeve-container';
+                container.innerHTML = `
+                    <button class="delete-btn" onclick="deleteSong('${song.name}', event)">✕</button>
+                    <div class="record-sleeve">
+                        <div class="sleeve-thumbnail" style="background-image: url('${song.image}')"></div>
+                    </div>
+                    <div class="sleeve-title">${song.name.split('.')[0]}</div>
+                `;
+                container.onclick = () => playSong(song);
+                historyList.appendChild(container);
+            });
+        };
+    }
+
+    function deleteSong(name, e) {
+        e.stopPropagation();
+        const transaction = db.transaction("songs", "readwrite");
+        transaction.objectStore("songs").delete(name);
+        transaction.oncomplete = () => loadLibrary();
+    }
+
+    function playSong(song) {
+        if (player.src) URL.revokeObjectURL(player.src);
+        player.src = URL.createObjectURL(song.data);
+        player.play();
+        document.getElementById('songTitle').innerText = song.name.split('.')[0];
+        vinylThumbnail.style.backgroundImage = `url('${song.image}')`;
+        overlay.classList.add('active');
+    }
+
+    function closePlayer() { overlay.classList.remove('active'); }
+    function togglePlay() { if (player.src) player.paused ? player.play() : player.pause(); }
+    function skip(seconds) { if (player.src) player.currentTime += seconds; }
+
+    player.addEventListener('timeupdate', () => {
+        progressBar.max = player.duration || 0;
+        progressBar.value = player.currentTime;
+    });
+
+    progressBar.addEventListener('input', () => { player.currentTime = progressBar.value; });
+    player.onpause = () => { record.style.animationPlayState = "paused"; arm.classList.remove('active'); masterPlayBtn.innerText = "▶"; };
+    player.onplay = () => { record.style.animationPlayState = "running"; arm.classList.add('active'); masterPlayBtn.innerText = "⏸"; };
+</script>
+</body>
+</html>
